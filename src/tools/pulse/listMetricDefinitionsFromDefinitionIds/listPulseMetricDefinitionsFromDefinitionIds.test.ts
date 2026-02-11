@@ -1,7 +1,10 @@
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { Err, Ok } from 'ts-results-es';
 
+import { PulseDisabledError } from '../../../sdks/tableau/methods/pulseMethods.js';
 import { Server } from '../../../server.js';
+import invariant from '../../../utils/invariant.js';
+import { Provider } from '../../../utils/provider.js';
 import { mockPulseMetricDefinitions } from '../mockPulseMetricDefinitions.js';
 import { getListPulseMetricDefinitionsFromDefinitionIdsTool } from './listPulseMetricDefinitionsFromDefinitionIds.js';
 
@@ -16,6 +19,7 @@ vi.mock('../../../restApiInstance.js', () => ({
         listPulseMetricDefinitionsFromMetricDefinitionIds:
           mocks.mockListPulseMetricDefinitionsFromMetricDefinitionIds,
       },
+      siteId: 'test-site-id',
     }),
   ),
 }));
@@ -60,7 +64,8 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       view,
     });
     expect(result.isError).toBe(false);
-    const parsedValue = JSON.parse(result.content[0].text as string);
+    invariant(result.content[0].type === 'text');
+    const parsedValue = JSON.parse(result.content[0].text);
     expect(parsedValue).toEqual(mockPulseMetricDefinitions);
     expect(mocks.mockListPulseMetricDefinitionsFromMetricDefinitionIds).toHaveBeenCalledWith(
       [
@@ -84,7 +89,8 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       ],
     });
     expect(result.isError).toBe(false);
-    const parsedValue = JSON.parse(result.content[0].text as string);
+    invariant(result.content[0].type === 'text');
+    const parsedValue = JSON.parse(result.content[0].text);
     expect(parsedValue).toEqual(mockPulseMetricDefinitions);
     expect(mocks.mockListPulseMetricDefinitionsFromMetricDefinitionIds).toHaveBeenCalledWith(
       [
@@ -106,6 +112,7 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       view: 'DEFINITION_VIEW_BASIC',
     });
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain(errorMessage);
   });
 
@@ -121,6 +128,7 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       view: 'INVALID_VIEW',
     } as any);
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('view');
     expect(result.content[0].text).toContain('Enumeration value must be one of');
     expect(result.content[0].text).toContain(
@@ -148,6 +156,7 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
     // Intentionally omitting required parameter for testing
     const result = await getToolResult({} as any);
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('metricDefinitionIds');
     expect(result.content[0].text).toContain('Array must contain at least 1 element(s)');
   });
@@ -175,13 +184,14 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       metricDefinitionIds: ['123'],
     });
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('metricDefinitionIds');
     expect(result.content[0].text).toContain('String must contain exactly 36 character(s)');
   });
 
   it('should return an error when executing the tool against Tableau Server', async () => {
     mocks.mockListPulseMetricDefinitionsFromMetricDefinitionIds.mockResolvedValue(
-      new Err('tableau-server'),
+      new Err(new PulseDisabledError('tableau-server', 404)),
     );
     const result = await getToolResult({
       metricDefinitionIds: [
@@ -191,12 +201,13 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       ],
     });
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('Pulse is not available on Tableau Server.');
   });
 
   it('should return an error when Pulse is disabled', async () => {
     mocks.mockListPulseMetricDefinitionsFromMetricDefinitionIds.mockResolvedValue(
-      new Err('pulse-disabled'),
+      new Err(new PulseDisabledError('pulse-disabled', 400)),
     );
     const result = await getToolResult({
       metricDefinitionIds: [
@@ -206,6 +217,7 @@ describe('listPulseMetricDefinitionsFromDefinitionIdsTool', () => {
       ],
     });
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('Pulse is disabled on this Tableau Cloud site.');
   });
 });
@@ -216,10 +228,14 @@ async function getToolResult(params: {
 }): Promise<CallToolResult> {
   const listPulseMetricDefinitionsFromDefinitionIdsTool =
     getListPulseMetricDefinitionsFromDefinitionIdsTool(new Server());
-  return await listPulseMetricDefinitionsFromDefinitionIdsTool.callback(params, {
-    signal: new AbortController().signal,
-    requestId: 'test-request-id',
-    sendNotification: vi.fn(),
-    sendRequest: vi.fn(),
-  });
+  const callback = await Provider.from(listPulseMetricDefinitionsFromDefinitionIdsTool.callback);
+  return await callback(
+    { metricDefinitionIds: params.metricDefinitionIds, view: params.view },
+    {
+      signal: new AbortController().signal,
+      requestId: 'test-request-id',
+      sendNotification: vi.fn(),
+      sendRequest: vi.fn(),
+    },
+  );
 }

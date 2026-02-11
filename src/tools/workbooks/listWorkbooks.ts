@@ -6,6 +6,8 @@ import { BoundedContext, getConfig } from '../../config.js';
 import { useRestApi } from '../../restApiInstance.js';
 import { Workbook } from '../../sdks/tableau/types/workbook.js';
 import { Server } from '../../server.js';
+import { getTableauAuthInfo } from '../../server/oauth/getTableauAuthInfo.js';
+import { getSiteLuidFromAccessToken } from '../../utils/getSiteLuidFromAccessToken.js';
 import { paginate } from '../../utils/paginate.js';
 import { genericFilterDescription } from '../genericFilterDescription.js';
 import { ConstrainedResult, Tool } from '../tool.js';
@@ -45,7 +47,7 @@ export const getListWorkbooksTool = (server: Server): Tool<typeof paramsSchema> 
   | updatedAt         | eq, gt, gte, lt, lte |
 
   ${genericFilterDescription}
-  
+
   **Example Usage:**
   - List all workbooks on a site
   - List workbooks with the name "Superstore":
@@ -62,12 +64,17 @@ export const getListWorkbooksTool = (server: Server): Tool<typeof paramsSchema> 
       readOnlyHint: true,
       openWorldHint: false,
     },
-    callback: async ({ filter, pageSize, limit }, { requestId }): Promise<CallToolResult> => {
+    callback: async (
+      { filter, pageSize, limit },
+      { requestId, sessionId, authInfo, signal },
+    ): Promise<CallToolResult> => {
       const config = getConfig();
       const validatedFilter = filter ? parseAndValidateWorkbooksFilterString(filter) : undefined;
 
       return await listWorkbooksTool.logAndExecute({
         requestId,
+        sessionId,
+        authInfo,
         args: {},
         callback: async () => {
           return new Ok(
@@ -76,12 +83,15 @@ export const getListWorkbooksTool = (server: Server): Tool<typeof paramsSchema> 
               requestId,
               server,
               jwtScopes: ['tableau:content:read'],
+              signal,
+              authInfo: getTableauAuthInfo(authInfo),
               callback: async (restApi) => {
+                const maxResultLimit = config.getMaxResultLimit(listWorkbooksTool.name);
                 const workbooks = await paginate({
                   pageConfig: {
                     pageSize,
-                    limit: config.maxResultLimit
-                      ? Math.min(config.maxResultLimit, limit ?? Number.MAX_SAFE_INTEGER)
+                    limit: maxResultLimit
+                      ? Math.min(maxResultLimit, limit ?? Number.MAX_SAFE_INTEGER)
                       : limit,
                   },
                   getDataFn: async (pageConfig) => {
@@ -104,6 +114,12 @@ export const getListWorkbooksTool = (server: Server): Tool<typeof paramsSchema> 
         },
         constrainSuccessResult: (workbooks) =>
           constrainWorkbooks({ workbooks, boundedContext: config.boundedContext }),
+        productTelemetryBase: {
+          endpoint: config.productTelemetryEndpoint,
+          siteLuid: getSiteLuidFromAccessToken(getTableauAuthInfo(authInfo)?.accessToken),
+          podName: config.server,
+          enabled: config.productTelemetryEnabled,
+        },
       });
     },
   });
@@ -126,7 +142,7 @@ export function constrainWorkbooks({
     };
   }
 
-  const { projectIds, workbookIds } = boundedContext;
+  const { projectIds, workbookIds, tags } = boundedContext;
   if (projectIds) {
     workbooks = workbooks.filter((workbook) =>
       workbook.project?.id ? projectIds.has(workbook.project.id) : false,
@@ -135,6 +151,12 @@ export function constrainWorkbooks({
 
   if (workbookIds) {
     workbooks = workbooks.filter((workbook) => workbookIds.has(workbook.id));
+  }
+
+  if (tags) {
+    workbooks = workbooks.filter((workbook) =>
+      workbook.tags?.tag?.some((tag) => tags.has(tag.label)),
+    );
   }
 
   if (workbooks.length === 0) {

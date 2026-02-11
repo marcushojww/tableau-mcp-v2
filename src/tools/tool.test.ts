@@ -1,12 +1,30 @@
+import { AxiosError } from 'axios';
 import { Ok } from 'ts-results-es';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { log } from '../logging/log.js';
 import { Server } from '../server.js';
+import { ProductTelemetryBase } from '../telemetry/productTelemetry/telemetryForwarder.js';
+import invariant from '../utils/invariant.js';
 import { Tool } from './tool.js';
 
+// Mock for product telemetry - tracks calls to send()
+const mockTelemetrySend = vi.hoisted(() => vi.fn());
+vi.mock('../telemetry/productTelemetry/telemetryForwarder.js', () => ({
+  getProductTelemetry: vi.fn().mockReturnValue({
+    send: mockTelemetrySend,
+  }),
+}));
+
 describe('Tool', () => {
+  const mockProductTelemetryBase: ProductTelemetryBase = {
+    endpoint: 'https://test.telemetry.example.com',
+    siteLuid: 'test-site-luid',
+    podName: 'https://test-server.example.com',
+    enabled: true,
+  };
+
   const mockParams = {
     server: new Server(),
     name: 'get-datasource-metadata',
@@ -38,12 +56,13 @@ describe('Tool', () => {
     const tool = new Tool(mockParams);
     const testArgs = { param1: 'test' };
 
-    tool.logInvocation({ requestId: '2', args: testArgs });
+    tool.logInvocation({ requestId: '2', args: testArgs, username: 'test-user' });
 
     const server = expect.any(Object);
     expect(spy).toHaveBeenCalledExactlyOnceWith(server, {
       type: 'tool',
       requestId: '2',
+      username: 'test-user',
       tool: {
         name: 'get-datasource-metadata',
         args: testArgs,
@@ -61,6 +80,8 @@ describe('Tool', () => {
     const spy = vi.spyOn(tool, 'logInvocation');
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback,
       constrainSuccessResult: (result) => {
@@ -69,11 +90,12 @@ describe('Tool', () => {
           result,
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
-    expect(result.content[0].type).toBe('text');
-    expect(JSON.parse(result.content[0].text as string)).toEqual(successResult);
+    invariant(result.content[0].type === 'text');
+    expect(JSON.parse(result.content[0].text)).toEqual(successResult);
 
     expect(spy).toHaveBeenCalledExactlyOnceWith({
       requestId: '2',
@@ -92,6 +114,8 @@ describe('Tool', () => {
 
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback,
       constrainSuccessResult: (result) => {
@@ -100,10 +124,11 @@ describe('Tool', () => {
           result,
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].type).toBe('text');
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toBe('requestId: 2, error: Test error');
   });
 
@@ -113,6 +138,8 @@ describe('Tool', () => {
 
     await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args,
       callback: vi.fn(),
       constrainSuccessResult: (result) => {
@@ -121,6 +148,7 @@ describe('Tool', () => {
           result,
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(mockParams.argsValidator).toHaveBeenCalledWith(args);
@@ -146,6 +174,8 @@ describe('Tool', () => {
 
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok('test')),
       constrainSuccessResult: (result) => {
@@ -154,10 +184,11 @@ describe('Tool', () => {
           result,
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].type).toBe('text');
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toBe('requestId: 2, error: Test error');
   });
 
@@ -167,6 +198,8 @@ describe('Tool', () => {
 
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (result) => {
@@ -178,11 +211,12 @@ describe('Tool', () => {
           },
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
-    expect(result.content[0].type).toBe('text');
-    expect(JSON.parse(result.content[0].text as string)).toEqual({
+    invariant(result.content[0].type === 'text');
+    expect(JSON.parse(result.content[0].text)).toEqual({
       ...successResult,
       additionalField: 'extra',
     });
@@ -194,6 +228,8 @@ describe('Tool', () => {
 
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (_result) => {
@@ -202,10 +238,11 @@ describe('Tool', () => {
           message: 'No data found',
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
-    expect(result.content[0].type).toBe('text');
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toBe('No data found');
   });
 
@@ -215,6 +252,8 @@ describe('Tool', () => {
 
     const result = await tool.logAndExecute({
       requestId: '2',
+      sessionId: '',
+      authInfo: undefined,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (_result) => {
@@ -223,10 +262,165 @@ describe('Tool', () => {
           message: 'An error occurred',
         };
       },
+      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].type).toBe('text');
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toBe('An error occurred');
+  });
+
+  describe('product telemetry', () => {
+    beforeEach(() => {
+      mockTelemetrySend.mockClear();
+    });
+
+    it('should send telemetry with success=true and empty error_code on success', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          tool_name: 'get-datasource-metadata',
+          request_id: '123',
+          session_id: 'session-abc',
+          site_luid: 'test-site-luid',
+          podname: 'https://test-server.example.com',
+          success: true,
+          error_code: '',
+        }),
+      );
+    });
+
+    it('should send telemetry with success=false and error_code=400 on validation error', async () => {
+      const tool = new Tool({
+        ...mockParams,
+        argsValidator: () => {
+          throw new Error('Validation failed');
+        },
+      });
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          success: false,
+          error_code: '400',
+        }),
+      );
+    });
+
+    it('should send telemetry with success=false on callback error', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => {
+          throw new Error('Callback failed');
+        },
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          success: false,
+          error_code: '', // No HTTP status for generic errors
+        }),
+      );
+    });
+
+    it('should send telemetry with actual HTTP status code on API error', async () => {
+      const tool = new Tool(mockParams);
+      const axiosError = new AxiosError('Unauthorized');
+      axiosError.response = { status: 401 } as AxiosError['response'];
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => {
+          throw axiosError;
+        },
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          success: false,
+          error_code: '401',
+        }),
+      );
+    });
+
+    it('should send telemetry with success=false and empty error_code on constrained error', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: () => ({ type: 'error', message: 'Constrained error' }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          success: false,
+          error_code: '',
+        }),
+      );
+    });
+
+    it('should send telemetry with success=true on constrained empty result', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        requestId: '123',
+        sessionId: 'session-abc',
+        authInfo: undefined,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: () => ({ type: 'empty', message: 'No data' }),
+        productTelemetryBase: mockProductTelemetryBase,
+      });
+
+      expect(mockTelemetrySend).toHaveBeenCalledWith(
+        'tool_call',
+        expect.objectContaining({
+          success: true,
+          error_code: '',
+        }),
+      );
+    });
   });
 });

@@ -2,9 +2,11 @@ import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { Err, Ok } from 'ts-results-es';
 
 import { getConfig } from '../../../config.js';
+import { PulseDisabledError } from '../../../sdks/tableau/methods/pulseMethods.js';
 import type { PulseMetricSubscription } from '../../../sdks/tableau/types/pulse.js';
 import { Server } from '../../../server.js';
 import invariant from '../../../utils/invariant.js';
+import { Provider } from '../../../utils/provider.js';
 import { mockPulseMetricDefinitions } from '../mockPulseMetricDefinitions.js';
 import {
   constrainPulseMetricSubscriptions,
@@ -31,6 +33,7 @@ vi.mock('../../../restApiInstance.js', () => ({
           mocks.mockListPulseMetricSubscriptionsForCurrentUser,
         listPulseMetricsFromMetricIds: mocks.mockListPulseMetricsFromMetricIds,
       },
+      siteId: 'test-site-id',
     }),
   ),
 }));
@@ -56,7 +59,8 @@ describe('listPulseMetricSubscriptionsTool', () => {
     const result = await getToolResult();
     expect(result.isError).toBe(false);
     expect(mocks.mockListPulseMetricSubscriptionsForCurrentUser).toHaveBeenCalled();
-    const parsedValue = JSON.parse(result.content[0].text as string);
+    invariant(result.content[0].type === 'text');
+    const parsedValue = JSON.parse(result.content[0].text);
     expect(parsedValue).toEqual(mockPulseMetricSubscriptions);
   });
 
@@ -65,34 +69,42 @@ describe('listPulseMetricSubscriptionsTool', () => {
     mocks.mockListPulseMetricSubscriptionsForCurrentUser.mockRejectedValue(new Error(errorMessage));
     const result = await getToolResult();
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain(errorMessage);
   });
 
   it('should return an error when executing the tool against Tableau Server', async () => {
     mocks.mockListPulseMetricSubscriptionsForCurrentUser.mockResolvedValue(
-      new Err('tableau-server'),
+      new Err(new PulseDisabledError('tableau-server', 404)),
     );
     const result = await getToolResult();
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('Pulse is not available on Tableau Server.');
   });
 
   it('should return an error when Pulse is disabled', async () => {
     mocks.mockListPulseMetricSubscriptionsForCurrentUser.mockResolvedValue(
-      new Err('pulse-disabled'),
+      new Err(new PulseDisabledError('pulse-disabled', 400)),
     );
     const result = await getToolResult();
     expect(result.isError).toBe(true);
+    invariant(result.content[0].type === 'text');
     expect(result.content[0].text).toContain('Pulse is disabled on this Tableau Cloud site.');
   });
 
   describe('constrainPulseMetricSubscriptions', () => {
-    const restApiArgs = { config: getConfig(), requestId: 'request-id', server: getServer() };
+    const restApiArgs = {
+      config: getConfig(),
+      requestId: 'request-id',
+      server: getServer(),
+      signal: new AbortController().signal,
+    };
 
     it('should return empty result when no subscriptions are found', async () => {
       const result = await constrainPulseMetricSubscriptions({
         subscriptions: [],
-        boundedContext: { projectIds: null, datasourceIds: null, workbookIds: null },
+        boundedContext: { projectIds: null, datasourceIds: null, workbookIds: null, tags: null },
         restApiArgs,
       });
 
@@ -109,7 +121,12 @@ describe('listPulseMetricSubscriptionsTool', () => {
 
       const result = await constrainPulseMetricSubscriptions({
         subscriptions: mockPulseMetricSubscriptions,
-        boundedContext: { projectIds: null, datasourceIds: new Set(['123']), workbookIds: null },
+        boundedContext: {
+          projectIds: null,
+          datasourceIds: new Set(['123']),
+          workbookIds: null,
+          tags: null,
+        },
         restApiArgs,
       });
 
@@ -129,7 +146,7 @@ describe('listPulseMetricSubscriptionsTool', () => {
 
       const result = await constrainPulseMetricSubscriptions({
         subscriptions: mockPulseMetricSubscriptions,
-        boundedContext: { projectIds: null, datasourceIds: null, workbookIds: null },
+        boundedContext: { projectIds: null, datasourceIds: null, workbookIds: null, tags: null },
         restApiArgs,
       });
 
@@ -148,6 +165,7 @@ describe('listPulseMetricSubscriptionsTool', () => {
           projectIds: null,
           datasourceIds: new Set([mockPulseMetrics[0].datasource_luid]),
           workbookIds: null,
+          tags: null,
         },
         restApiArgs,
       });
@@ -160,7 +178,8 @@ describe('listPulseMetricSubscriptionsTool', () => {
 
 async function getToolResult(): Promise<CallToolResult> {
   const listPulseMetricSubscriptionsTool = getListPulseMetricSubscriptionsTool(new Server());
-  return await listPulseMetricSubscriptionsTool.callback(
+  const callback = await Provider.from(listPulseMetricSubscriptionsTool.callback);
+  return await callback(
     {},
     {
       signal: new AbortController().signal,
