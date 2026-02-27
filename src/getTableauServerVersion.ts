@@ -6,6 +6,7 @@ import { RestApi } from './sdks/tableau/restApi.js';
 import { ProductVersion } from './sdks/tableau/types/serverInfo.js';
 import { ExpiringMap } from './utils/expiringMap.js';
 import { getExceptionMessage } from './utils/getExceptionMessage.js';
+import { getHttpsAgent } from './utils/getHttpsAgent.js';
 
 let tableauServerVersions: ExpiringMap<string, ProductVersion> | undefined;
 
@@ -32,8 +33,10 @@ export const getTableauServerVersion = async (server?: string): Promise<ProductV
     return serverVersion;
   }
 
+  const httpsAgent = getHttpsAgent();
   const restApi = new RestApi(server, {
     maxRequestTimeoutMs: getConfig().maxRequestTimeoutMs,
+    ...(httpsAgent && { axiosConfig: { httpsAgent } }),
   });
 
   try {

@@ -42,6 +42,8 @@ export async function startExpressServer({
         'Cache-Control',
         'Accept',
         'MCP-Protocol-Version',
+        SESSION_ID_HEADER,
+        'x-session-id',
       ],
       exposedHeaders: [SESSION_ID_HEADER, 'x-session-id'],
     }),

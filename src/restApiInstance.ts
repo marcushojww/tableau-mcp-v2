@@ -18,6 +18,7 @@ import { Server, userAgent } from './server.js';
 import { TableauAuthInfo } from './server/oauth/schemas.js';
 import { isAxiosError } from './utils/axios.js';
 import { getExceptionMessage } from './utils/getExceptionMessage.js';
+import { getHttpsAgent } from './utils/getHttpsAgent.js';
 import invariant from './utils/invariant.js';
 
 type JwtScopes =
@@ -57,6 +58,7 @@ const getNewRestApiInstanceAsync = async (
   const tableauServer = config.server || authInfo?.server;
   invariant(tableauServer, 'Tableau server could not be determined');
 
+  const httpsAgent = getHttpsAgent();
   const restApi = new RestApi(tableauServer, {
     maxRequestTimeoutMs: config.maxRequestTimeoutMs,
     signal,
@@ -68,6 +70,7 @@ const getNewRestApiInstanceAsync = async (
       getResponseInterceptor(server, requestId),
       getResponseErrorInterceptor(server, requestId),
     ],
+    ...(httpsAgent && { axiosConfig: { httpsAgent } }),
   });
 
   if (config.auth === 'pat') {

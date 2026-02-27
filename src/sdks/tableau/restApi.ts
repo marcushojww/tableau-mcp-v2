@@ -1,4 +1,5 @@
 import { getSiteLuidFromAccessToken } from '../../utils/getSiteLuidFromAccessToken.js';
+import { AxiosRequestConfig } from '../../utils/axios.js';
 import { AuthConfig } from './authConfig.js';
 import {
   AxiosInterceptor,
@@ -52,12 +53,15 @@ export class RestApi {
   private _requestInterceptor?: [RequestInterceptor, ErrorInterceptor?];
   private _responseInterceptor?: [ResponseInterceptor, ErrorInterceptor?];
 
+  private _baseAxiosConfig?: AxiosRequestConfig;
+
   constructor(
     host: string,
     options: { maxRequestTimeoutMs: number } & Partial<{
       signal: AbortSignal;
       requestInterceptor: [RequestInterceptor, ErrorInterceptor?];
       responseInterceptor: [ResponseInterceptor, ErrorInterceptor?];
+      axiosConfig?: AxiosRequestConfig;
     }>,
   ) {
     this._host = host;
@@ -67,6 +71,7 @@ export class RestApi {
     this._signal = options.signal;
     this._requestInterceptor = options.requestInterceptor;
     this._responseInterceptor = options.responseInterceptor;
+    this._baseAxiosConfig = options.axiosConfig;
   }
 
   private get creds(): Credentials {
@@ -86,6 +91,7 @@ export class RestApi {
       this._authenticationMethods = new AuthenticationMethods(this._baseUrl, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._authenticationMethods.interceptors);
     }
@@ -100,6 +106,7 @@ export class RestApi {
         {
           timeout: this._maxRequestTimeoutMs,
           signal: this._signal,
+          ...this._baseAxiosConfig,
         },
       );
       this._addInterceptors(this._baseUrl, this._authenticatedAuthenticationMethods.interceptors);
@@ -112,6 +119,7 @@ export class RestApi {
       this._authenticatedServerMethods = new AuthenticatedServerMethods(this._baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._authenticatedServerMethods.interceptors);
     }
@@ -126,6 +134,7 @@ export class RestApi {
         {
           timeout: this._maxRequestTimeoutMs,
           signal: this._signal,
+          ...this._baseAxiosConfig,
         },
       );
       this._addInterceptors(
@@ -142,6 +151,7 @@ export class RestApi {
       this._datasourcesMethods = new DatasourcesMethods(this._baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._datasourcesMethods.interceptors);
     }
@@ -155,6 +165,7 @@ export class RestApi {
       this._metadataMethods = new MetadataMethods(baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(baseUrl, this._metadataMethods.interceptors);
     }
@@ -167,6 +178,7 @@ export class RestApi {
       this._pulseMethods = new PulseMethods(this._baseUrlWithoutVersion, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrlWithoutVersion, this._pulseMethods.interceptors);
     }
@@ -179,6 +191,7 @@ export class RestApi {
       this._serverMethods = new ServerMethods(this._baseUrl, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._serverMethods.interceptors);
     }
@@ -192,6 +205,7 @@ export class RestApi {
       this._vizqlDataServiceMethods = new VizqlDataServiceMethods(baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(baseUrl, this._vizqlDataServiceMethods.interceptors);
     }
@@ -204,6 +218,7 @@ export class RestApi {
       this._viewsMethods = new ViewsMethods(this._baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._viewsMethods.interceptors);
     }
@@ -216,6 +231,7 @@ export class RestApi {
       this._workbooksMethods = new WorkbooksMethods(this._baseUrl, this.creds, {
         timeout: this._maxRequestTimeoutMs,
         signal: this._signal,
+        ...this._baseAxiosConfig,
       });
       this._addInterceptors(this._baseUrl, this._workbooksMethods.interceptors);
     }

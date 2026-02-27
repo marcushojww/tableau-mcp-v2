@@ -1,0 +1,33 @@
+version: 1.0
+runtime: docker
+build:
+  commands:
+    build:
+      - echo "Building Docker image from Dockerfile"
+run:
+  command: node build/index.js
+  network:
+    port: 8080
+    env: PORT
+  env:
+    - name: TRANSPORT
+      value: "http"
+    - name: AUTH
+      value: "oauth"
+    - name: TRUST_PROXY_CONFIG
+      value: "1"
+    # Note: OAUTH_ISSUER should be set to your App Runner service URL
+    # Example: https://your-service-name.region.awsapprunner.com
+    # This can be set via AWS Console, CLI, or Secrets Manager
+    #
+    # Other required environment variables that should be set:
+    # - OAUTH_JWE_PRIVATE_KEY: Private key content (store in Secrets Manager)
+    # - NODE_EXTRA_CA_CERTS_CONTENT: Certificate content (store in Secrets Manager) OR
+    #   NODE_EXTRA_CA_CERTS: Path to certificate file in container
+    # - SERVER: Your Tableau Server URL
+    # - SITE_NAME: Optional Tableau site name
+    # - CORS_ORIGIN_CONFIG: Configure allowed origins (or "*" for development)
+    #
+    # Optional but recommended:
+    # - OAUTH_LOCK_SITE: "true" or "false"
+    # - DEFAULT_LOG_LEVEL: "info" or "debug"

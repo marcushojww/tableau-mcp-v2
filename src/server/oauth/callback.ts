@@ -1,4 +1,6 @@
 import { randomBytes } from 'crypto';
+import https from 'https';
+import { readFileSync, existsSync } from 'fs';
 import express from 'express';
 import { Err, Ok, Result } from 'ts-results-es';
 import { fromError } from 'zod-validation-error';
@@ -7,6 +9,7 @@ import { getConfig } from '../../config.js';
 import { RestApi } from '../../sdks/tableau/restApi.js';
 import { getTokenResult } from '../../sdks/tableau-oauth/methods.js';
 import { TableauAccessToken } from '../../sdks/tableau-oauth/types.js';
+import { getHttpsAgent } from '../../utils/getHttpsAgent.js';
 import { TABLEAU_CLOUD_SERVER_URL } from './provider.js';
 import { callbackSchema } from './schemas.js';
 import { AuthorizationCode, PendingAuthorization } from './types.js';
@@ -101,8 +104,12 @@ export function callback(
       }
 
       const server = originHostUrl.toString();
+      
+      // Create RestApi with HTTPS agent if available
+      const httpsAgent = getHttpsAgent();
       const restApi = new RestApi(server, {
         maxRequestTimeoutMs: config.maxRequestTimeoutMs,
+        ...(httpsAgent && { axiosConfig: { httpsAgent } }),
       });
 
       restApi.setCredentials(accessToken, 'unknown user id');
@@ -202,6 +209,11 @@ async function exchangeAuthorizationCode({
   codeVerifier: string;
 }): Promise<Result<TableauAccessToken, string>> {
   try {
+    const config = getConfig();
+    
+    // Get HTTPS agent with CA certificate if NODE_EXTRA_CA_CERTS is set
+    const httpsAgent = getHttpsAgent();
+
     const result = await getTokenResult(
       server,
       {
@@ -212,12 +224,20 @@ async function exchangeAuthorizationCode({
         code_verifier: codeVerifier,
       },
       {
-        timeout: getConfig().maxRequestTimeoutMs,
+        timeout: config.maxRequestTimeoutMs,
+        ...(httpsAgent && { httpsAgent }),
       },
     );
 
     return Ok(result);
-  } catch {
-    return Err('Failed to exchange authorization code');
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : JSON.stringify(error);
+    console.error('Failed to exchange authorization code:', errorMessage);
+    return Err(`Failed to exchange authorization code: ${errorMessage}`);
   }
 }
