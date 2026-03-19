@@ -3,6 +3,11 @@ import { readFileSync, existsSync } from 'fs';
 
 let cachedHttpsAgent: https.Agent | undefined;
 
+function normalizeCertificateContent(content: string): string {
+  // Secrets managers and .env files often preserve escaped newlines ("\n").
+  return content.replace(/\\n/g, '\n');
+}
+
 /**
  * Gets or creates an HTTPS agent configured with the CA certificate
  * from NODE_EXTRA_CA_CERTS_CONTENT or NODE_EXTRA_CA_CERTS environment variable.
@@ -26,7 +31,7 @@ export function getHttpsAgent(): https.Agent | undefined {
   if (caCertContent) {
     try {
       cachedHttpsAgent = new https.Agent({
-        ca: caCertContent,
+        ca: normalizeCertificateContent(caCertContent),
         rejectUnauthorized: true,
       });
       return cachedHttpsAgent;
