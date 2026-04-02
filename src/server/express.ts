@@ -149,6 +149,14 @@ export async function startExpressServer({
         }
       }
 
+      // Some clients send only application/json, but the MCP SDK requires
+      // both application/json and text/event-stream for POST requests.
+      if (!req.headers.accept?.includes('text/event-stream')) {
+        req.headers.accept = req.headers.accept
+          ? `${req.headers.accept}, text/event-stream`
+          : 'application/json, text/event-stream';
+      }
+
       await transport.handleRequest(req, res, req.body);
     } catch (error) {
       console.error('Error handling MCP request:', error);
