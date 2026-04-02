@@ -30,6 +30,19 @@ export async function startExpressServer({
   const app = express();
 
   app.use(express.json());
+  app.use((req, res, next) => {
+    const startMs = Date.now();
+    res.on('finish', () => {
+      console.log(
+        `[HTTP] ${req.method} ${req.path} -> ${res.statusCode} (${Date.now() - startMs}ms)` +
+          ` accept="${req.headers.accept ?? 'none'}"` +
+          ` auth=${req.headers.authorization ? 'present' : 'absent'}` +
+          ` content-type="${req.headers['content-type'] ?? 'none'}"` +
+          (req.body?.method ? ` rpc="${req.body.method}"` : ''),
+      );
+    });
+    next();
+  });
   app.use(express.urlencoded());
 
   app.use(
