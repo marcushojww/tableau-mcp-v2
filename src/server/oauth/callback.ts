@@ -9,6 +9,7 @@ import { getConfig } from '../../config.js';
 import { RestApi } from '../../sdks/tableau/restApi.js';
 import { getTokenResult } from '../../sdks/tableau-oauth/methods.js';
 import { TableauAccessToken } from '../../sdks/tableau-oauth/types.js';
+import { isAxiosError } from '../../utils/axios.js';
 import { getHttpsAgent } from '../../utils/getHttpsAgent.js';
 import { TABLEAU_CLOUD_SERVER_URL } from './provider.js';
 import { callbackSchema } from './schemas.js';
@@ -231,12 +232,29 @@ async function exchangeAuthorizationCode({
 
     return Ok(result);
   } catch (error) {
-    const errorMessage =
-      error instanceof Error
-        ? error.message
-        : typeof error === 'string'
-          ? error
-          : JSON.stringify(error);
+    let errorMessage: string;
+
+    if (isAxiosError(error)) {
+      const status = error.response?.status;
+      const responseData = error.response?.data;
+      const detail =
+        typeof responseData === 'string'
+          ? responseData
+          : responseData
+            ? JSON.stringify(responseData)
+            : undefined;
+      errorMessage = detail
+        ? `Request failed with status code ${status ?? 'unknown'}: ${detail}`
+        : (error.message ?? 'Unknown axios error');
+    } else {
+      errorMessage =
+        error instanceof Error
+          ? error.message
+          : typeof error === 'string'
+            ? error
+            : JSON.stringify(error);
+    }
+
     console.error('Failed to exchange authorization code:', errorMessage);
     return Err(`Failed to exchange authorization code: ${errorMessage}`);
   }
