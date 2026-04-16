@@ -3,8 +3,11 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import dotenv from 'dotenv';
 
 import { getConfig } from './config.js';
-import { isLoggingLevel, log, setLogLevel, setServerLogger, writeToStderr } from './logging/log.js';
-import { ServerLogger } from './logging/serverLogger.js';
+import { getTableauServerInfo } from './getTableauServerInfo.js';
+import { FileLogger, setFileLogger } from './logging/fileLogger.js';
+import { writeToStderr } from './logging/logger.js';
+import { isNotificationLevel, notifier, setNotificationLevel } from './logging/notification.js';
+import { RestApi } from './sdks/tableau/restApi.js';
 import { Server, serverName, serverVersion } from './server.js';
 import { startExpressServer } from './server/express.js';
 import { getExceptionMessage } from './utils/getExceptionMessage.js';
@@ -13,13 +16,27 @@ async function startServer(): Promise<void> {
   dotenv.config();
   const config = getConfig();
 
-  const logLevel = isLoggingLevel(config.defaultLogLevel) ? config.defaultLogLevel : 'debug';
-  if (config.enableServerLogging) {
-    setServerLogger(new ServerLogger({ logDirectory: config.serverLogDirectory }));
+  RestApi.host = config.server;
+
+  // Start fetching server info immediately but don't block the port from opening.
+  // Any failure here is fatal and logged explicitly -- no silent failures.
+  // For http transport, the port opens first so health checks can succeed,
+  // then we await this before declaring the server ready.
+  // For stdio transport, there are no health checks, but we still await before serving.
+  const serverInfoReady = getTableauServerInfo(config.server).catch((error) => {
+    writeToStderr(`Fatal error initializing server info: ${getExceptionMessage(error)}`);
+    process.exit(1);
+  });
+
+  const logLevel = isNotificationLevel(config.defaultLogLevel) ? config.defaultLogLevel : 'debug';
+  if (config.loggers.has('fileLogger')) {
+    setFileLogger(new FileLogger({ logDirectory: config.fileLoggerDirectory }));
   }
 
   switch (config.transport) {
     case 'stdio': {
+      await serverInfoReady;
+
       const server = new Server();
       await server.registerTools();
       server.registerRequestHandlers();
@@ -27,12 +44,15 @@ async function startServer(): Promise<void> {
       const transport = new StdioServerTransport();
       await server.connect(transport);
 
-      setLogLevel(server, logLevel);
-      log.info(server, `${server.name} v${server.version} running on stdio`);
+      setNotificationLevel(server, logLevel);
+      notifier.info(server, `${server.name} v${server.version} running on stdio`);
       break;
     }
     case 'http': {
       const { url } = await startExpressServer({ basePath: serverName, config, logLevel });
+
+      // Port is now open. Wait for server info before logging the ready message.
+      await serverInfoReady;
 
       if (!config.oauth.enabled) {
         console.warn(

@@ -1,7 +1,7 @@
 import { RequestId } from '@modelcontextprotocol/sdk/types.js';
 
 import { Config, getConfig } from './config.js';
-import { log, shouldLogWhenLevelIsAtLeast } from './logging/log.js';
+import { notifier, shouldNotifyWhenLevelIsAtLeast } from './logging/notification.js';
 import { maskRequest, maskResponse } from './logging/secretMask.js';
 import {
   AxiosResponseInterceptorConfig,
@@ -16,6 +16,7 @@ import {
 import { RestApi } from './sdks/tableau/restApi.js';
 import { Server, userAgent } from './server.js';
 import { TableauAuthInfo } from './server/oauth/schemas.js';
+import { TableauRequestHandlerExtra } from './tools/toolContext.js';
 import { isAxiosError } from './utils/axios.js';
 import { getExceptionMessage } from './utils/getExceptionMessage.js';
 import { getHttpsAgent } from './utils/getHttpsAgent.js';
@@ -29,123 +30,165 @@ type JwtScopes =
   | 'tableau:metric_subscriptions:read'
   | 'tableau:insights:read'
   | 'tableau:views:download'
-  | 'tableau:insight_brief:create';
+  | 'tableau:insight_brief:create'
+  | 'tableau:mcp_site_settings:read';
 
-const getNewRestApiInstanceAsync = async (
-  config: Config,
-  requestId: RequestId,
-  server: Server,
-  jwtScopes: Set<JwtScopes>,
-  signal: AbortSignal,
-  authInfo?: TableauAuthInfo,
-): Promise<RestApi> => {
-  signal.addEventListener(
-    'abort',
-    () => {
-      log.info(
-        server,
-        {
-          type: 'request-cancelled',
-          requestId,
-          reason: signal.reason,
-        },
-        { logger: server.name, requestId },
-      );
-    },
-    { once: true },
+export type RestApiArgs = Pick<
+  TableauRequestHandlerExtra,
+  'config' | 'server' | 'signal' | 'tableauAuthInfo' | 'setSiteLuid' | 'setUserLuid'
+> &
+  (
+    | {
+        requestId: RequestId;
+        disableLogging?: false;
+      }
+    | {
+        disableLogging: true;
+      }
   );
 
-  const tableauServer = config.server || authInfo?.server;
+const getNewRestApiInstanceAsync = async (
+  args: RestApiArgs & {
+    jwtScopes: Set<JwtScopes>;
+  },
+): Promise<{ restApi: RestApi; signOutWhenCompleted: boolean }> => {
+  const {
+    config,
+    server,
+    jwtScopes,
+    signal,
+    tableauAuthInfo,
+    disableLogging,
+    setSiteLuid,
+    setUserLuid,
+  } = args;
+
+  if (!disableLogging) {
+    const { requestId } = args;
+    signal.addEventListener(
+      'abort',
+      () => {
+        notifier.info(
+          server,
+          {
+            type: 'request-cancelled',
+            requestId,
+            reason: signal.reason,
+          },
+          { notifier: server.name, requestId },
+        );
+      },
+      { once: true },
+    );
+  }
+
+  const tableauServer = config.server || tableauAuthInfo?.server;
   invariant(tableauServer, 'Tableau server could not be determined');
 
   const httpsAgent = getHttpsAgent();
-  const restApi = new RestApi(tableauServer, {
+  RestApi.host = tableauServer;
+  const restApi = new RestApi({
     maxRequestTimeoutMs: config.maxRequestTimeoutMs,
     signal,
-    requestInterceptor: [
-      getRequestInterceptor(server, requestId),
-      getRequestErrorInterceptor(server, requestId),
-    ],
-    responseInterceptor: [
-      getResponseInterceptor(server, requestId),
-      getResponseErrorInterceptor(server, requestId),
-    ],
+    requestInterceptor: disableLogging
+      ? undefined
+      : [
+          getRequestInterceptor(server, args.requestId),
+          getRequestErrorInterceptor(server, args.requestId),
+        ],
+    responseInterceptor: disableLogging
+      ? undefined
+      : [
+          getResponseInterceptor(server, args.requestId),
+          getResponseErrorInterceptor(server, args.requestId),
+        ],
     ...(httpsAgent && { axiosConfig: { httpsAgent } }),
   });
 
-  if (config.auth === 'pat') {
-    await restApi.signIn({
-      type: 'pat',
-      patName: config.patName,
-      patValue: config.patValue,
-      siteName: config.siteName,
-    });
-  } else if (config.auth === 'direct-trust') {
-    await restApi.signIn({
-      type: 'direct-trust',
-      siteName: config.siteName,
-      username: getJwtUsername(config, authInfo),
-      clientId: config.connectedAppClientId,
-      secretId: config.connectedAppSecretId,
-      secretValue: config.connectedAppSecretValue,
-      scopes: jwtScopes,
-      additionalPayload: getJwtAdditionalPayload(config, authInfo),
-    });
-  } else if (config.auth === 'uat') {
-    await restApi.signIn({
-      type: 'uat',
-      siteName: config.siteName,
-      username: getJwtUsername(config, authInfo),
-      tenantId: config.uatTenantId,
-      issuer: config.uatIssuer,
-      usernameClaimName: config.uatUsernameClaimName,
-      privateKey: config.uatPrivateKey,
-      keyId: config.uatKeyId,
-      scopes: jwtScopes,
-      additionalPayload: getJwtAdditionalPayload(config, authInfo),
-    });
-  } else {
-    if (!authInfo?.accessToken || !authInfo?.userId) {
+  let signOutWhenCompleted = true;
+  if (tableauAuthInfo?.type === 'Passthrough') {
+    if (!tableauAuthInfo.raw || !tableauAuthInfo.userId) {
       throw new Error('Auth info is required when not signing in first.');
     }
 
-    restApi.setCredentials(authInfo.accessToken, authInfo.userId);
+    signOutWhenCompleted = false;
+    restApi.setCredentials(tableauAuthInfo.raw, tableauAuthInfo.userId);
+  } else {
+    if (config.auth === 'pat') {
+      await restApi.signIn({
+        type: 'pat',
+        patName: config.patName,
+        patValue: config.patValue,
+        siteName: config.siteName,
+      });
+      setSiteLuid?.(restApi.siteId);
+      setUserLuid?.(restApi.userId);
+    } else if (config.auth === 'direct-trust') {
+      await restApi.signIn({
+        type: 'direct-trust',
+        siteName: config.siteName,
+        username: getJwtUsername(config, tableauAuthInfo),
+        clientId: config.connectedAppClientId,
+        secretId: config.connectedAppSecretId,
+        secretValue: config.connectedAppSecretValue,
+        scopes: jwtScopes,
+        additionalPayload: getJwtAdditionalPayload(config, tableauAuthInfo),
+      });
+      setSiteLuid?.(restApi.siteId);
+      setUserLuid?.(restApi.userId);
+    } else if (config.auth === 'uat') {
+      await restApi.signIn({
+        type: 'uat',
+        siteName: config.siteName,
+        username: getJwtUsername(config, tableauAuthInfo),
+        tenantId: config.uatTenantId,
+        issuer: config.uatIssuer,
+        usernameClaimName: config.uatUsernameClaimName,
+        privateKey: config.uatPrivateKey,
+        keyId: config.uatKeyId,
+        scopes: jwtScopes,
+        additionalPayload: getJwtAdditionalPayload(config, tableauAuthInfo),
+      });
+      setSiteLuid?.(restApi.siteId);
+      setUserLuid?.(restApi.userId);
+    } else if (config.auth === 'oauth') {
+      invariant(tableauAuthInfo, 'Tableau auth info not provided.');
+
+      signOutWhenCompleted = false;
+      if (tableauAuthInfo?.type === 'Bearer') {
+        restApi.setBearerToken(tableauAuthInfo.raw);
+      } else if (tableauAuthInfo?.type === 'X-Tableau-Auth') {
+        if (!tableauAuthInfo?.accessToken || !tableauAuthInfo?.userId) {
+          throw new Error('Auth info is required when not signing in first.');
+        }
+
+        restApi.setCredentials(tableauAuthInfo.accessToken, tableauAuthInfo.userId);
+      } else {
+        throw new Error('Auth info is required when not signing in first.');
+      }
+    }
   }
 
-  return restApi;
+  return { restApi, signOutWhenCompleted };
 };
 
-export const useRestApi = async <T>({
-  config,
-  requestId,
-  server,
-  callback,
-  jwtScopes,
-  signal,
-  authInfo,
-}: {
-  config: Config;
-  requestId: RequestId;
-  server: Server;
-  jwtScopes: Array<JwtScopes>;
-  signal: AbortSignal;
-  callback: (restApi: RestApi) => Promise<T>;
-  authInfo?: TableauAuthInfo;
-}): Promise<T> => {
-  const restApi = await getNewRestApiInstanceAsync(
-    config,
-    requestId,
-    server,
-    new Set(jwtScopes),
-    signal,
-    authInfo,
-  );
+export const useRestApi = async <T>(
+  args: RestApiArgs & {
+    jwtScopes: ReadonlyArray<JwtScopes>;
+    callback: (restApi: RestApi) => Promise<T>;
+  },
+): Promise<T> => {
+  const { callback, ...remaining } = args;
+  const { restApi, signOutWhenCompleted } = await getNewRestApiInstanceAsync({
+    ...remaining,
+    jwtScopes: new Set(args.jwtScopes),
+  });
   try {
     return await callback(restApi);
   } finally {
-    if (config.auth !== 'oauth') {
+    if (signOutWhenCompleted) {
       // Tableau REST sessions for 'pat' and 'direct-trust' are intentionally ephemeral.
-      // Sessions for 'oauth' are not. Signing out would invalidate the session,
+      // Sessions for 'oauth' and 'passthrough' are not. Signing out would invalidate the session,
       // preventing the access token from being reused for subsequent requests.
       await restApi.signOut();
     }
@@ -164,10 +207,14 @@ export const getRequestErrorInterceptor =
   (server: Server, requestId: RequestId): ErrorInterceptor =>
   (error, baseUrl) => {
     if (!isAxiosError(error) || !error.request) {
-      log.error(server, `Request ${requestId} failed with error: ${getExceptionMessage(error)}`, {
-        logger: 'rest-api',
-        requestId,
-      });
+      notifier.error(
+        server,
+        `Request ${requestId} failed with error: ${getExceptionMessage(error)}`,
+        {
+          notifier: 'rest-api',
+          requestId,
+        },
+      );
       return;
     }
 
@@ -193,10 +240,10 @@ export const getResponseErrorInterceptor =
   (server: Server, requestId: RequestId): ErrorInterceptor =>
   (error, baseUrl) => {
     if (!isAxiosError(error) || !error.response) {
-      log.error(
+      notifier.error(
         server,
         `Response from request ${requestId} failed with error: ${getExceptionMessage(error)}`,
-        { logger: 'rest-api', requestId },
+        { notifier: 'rest-api', requestId },
       );
       return;
     }
@@ -228,14 +275,14 @@ function logRequest(server: Server, request: RequestInterceptorConfig, requestId
     requestId,
     method: maskedRequest.method,
     url: url.toString(),
-    ...(shouldLogWhenLevelIsAtLeast('debug') && {
+    ...(shouldNotifyWhenLevelIsAtLeast('debug') && {
       headers: maskedRequest.headers,
       data: maskedRequest.data,
       params: maskedRequest.params,
     }),
   } as const;
 
-  log.info(server, messageObj, { logger: 'rest-api', requestId });
+  notifier.info(server, messageObj, { notifier: 'rest-api', requestId });
 }
 
 function logResponse(
@@ -256,13 +303,13 @@ function logResponse(
     requestId,
     url: url.toString(),
     status: maskedResponse.status,
-    ...(shouldLogWhenLevelIsAtLeast('debug') && {
+    ...(shouldNotifyWhenLevelIsAtLeast('debug') && {
       headers: maskedResponse.headers,
       data: maskedResponse.data,
     }),
   } as const;
 
-  log.info(server, messageObj, { logger: 'rest-api', requestId });
+  notifier.info(server, messageObj, { notifier: 'rest-api', requestId });
 }
 
 function getUserAgent(server: Server): string {

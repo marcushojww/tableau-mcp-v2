@@ -1,22 +1,20 @@
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
-import { BoundedContext, getConfig } from '../../../config.js';
-import { useRestApi } from '../../../restApiInstance.js';
+import { BoundedContext } from '../../../overridableConfig.js';
+import { RestApiArgs, useRestApi } from '../../../restApiInstance.js';
 import { PulseMetricSubscription } from '../../../sdks/tableau/types/pulse.js';
 import { Server } from '../../../server.js';
-import { getTableauAuthInfo } from '../../../server/oauth/getTableauAuthInfo.js';
+import { getRequiredApiScopesForTool } from '../../../server/oauth/scopes.js';
 import { getExceptionMessage } from '../../../utils/getExceptionMessage.js';
-import { getSiteLuidFromAccessToken } from '../../../utils/getSiteLuidFromAccessToken.js';
-import { RestApiArgs } from '../../resourceAccessChecker.js';
 import { ConstrainedResult, Tool } from '../../tool.js';
-import { getPulseDisabledError } from '../getPulseDisabledError.js';
 
+const toolName = 'list-pulse-metric-subscriptions';
 const paramsSchema = {};
 
 export const getListPulseMetricSubscriptionsTool = (server: Server): Tool<typeof paramsSchema> => {
   const listPulseMetricSubscriptionsTool = new Tool({
     server,
-    name: 'list-pulse-metric-subscriptions',
+    name: toolName,
     description: `
 Retrieves a list of published Pulse Metric Subscriptions for the current user using the Tableau REST API.  Use this tool when a user requests to list Tableau Pulse Metric Subscriptions for the current user.
 
@@ -35,39 +33,27 @@ Retrieves a list of published Pulse Metric Subscriptions for the current user us
       readOnlyHint: true,
       openWorldHint: false,
     },
-    callback: async (_, { requestId, sessionId, authInfo, signal }): Promise<CallToolResult> => {
-      const config = getConfig();
+    callback: async (_, extra): Promise<CallToolResult> => {
       return await listPulseMetricSubscriptionsTool.logAndExecute({
-        requestId,
-        sessionId,
-        authInfo,
+        extra,
         args: {},
         callback: async () => {
           return await useRestApi({
-            config,
-            requestId,
-            server,
-            jwtScopes: ['tableau:metric_subscriptions:read'],
-            signal,
-            authInfo: getTableauAuthInfo(authInfo),
+            ...extra,
+            jwtScopes: listPulseMetricSubscriptionsTool.requiredApiScopes,
             callback: async (restApi) => {
               return await restApi.pulseMethods.listPulseMetricSubscriptionsForCurrentUser();
             },
           });
         },
         constrainSuccessResult: async (subscriptions) => {
+          const configWithOverrides = await extra.getConfigWithOverrides();
+
           return await constrainPulseMetricSubscriptions({
             subscriptions,
-            boundedContext: config.boundedContext,
-            restApiArgs: { config, requestId, server, signal },
+            boundedContext: configWithOverrides.boundedContext,
+            restApiArgs: extra,
           });
-        },
-        getErrorText: getPulseDisabledError,
-        productTelemetryBase: {
-          endpoint: config.productTelemetryEndpoint,
-          siteLuid: getSiteLuidFromAccessToken(getTableauAuthInfo(authInfo)?.accessToken),
-          podName: config.server,
-          enabled: config.productTelemetryEnabled,
         },
       });
     },
@@ -103,14 +89,10 @@ export async function constrainPulseMetricSubscriptions({
     };
   }
 
-  const { config, requestId, server, signal } = restApiArgs;
   try {
     const metricsResult = await useRestApi({
-      config,
-      requestId,
-      server,
-      jwtScopes: ['tableau:insight_metrics:read'],
-      signal,
+      ...restApiArgs,
+      jwtScopes: getRequiredApiScopesForTool(toolName),
       callback: async (restApi) => {
         return await restApi.pulseMethods.listPulseMetricsFromMetricIds(
           subscriptions.map((subscription) => subscription.metric_id),

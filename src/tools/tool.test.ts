@@ -1,13 +1,14 @@
+import { ZodiosError } from '@zodios/core';
 import { AxiosError } from 'axios';
 import { Ok } from 'ts-results-es';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 
-import { log } from '../logging/log.js';
+import { DatasourceNotAllowedError, ZodiosValidationError } from '../errors/mcpToolError.js';
+import { notifier } from '../logging/notification.js';
 import { Server } from '../server.js';
-import { ProductTelemetryBase } from '../telemetry/productTelemetry/telemetryForwarder.js';
 import invariant from '../utils/invariant.js';
 import { Tool } from './tool.js';
+import { getMockRequestHandlerExtra } from './toolContext.mock.js';
 
 // Mock for product telemetry - tracks calls to send()
 const mockTelemetrySend = vi.hoisted(() => vi.fn());
@@ -17,13 +18,18 @@ vi.mock('../telemetry/productTelemetry/telemetryForwarder.js', () => ({
   }),
 }));
 
+// Mock for MonCloud telemetry - tracks calls to recordMetric()
+const mockRecordMetric = vi.hoisted(() => vi.fn());
+vi.mock('../telemetry/init.js', () => ({
+  getTelemetryProvider: vi.fn().mockReturnValue({
+    initialize: vi.fn(),
+    recordMetric: mockRecordMetric,
+    recordHistogram: vi.fn(),
+  }),
+}));
+
 describe('Tool', () => {
-  const mockProductTelemetryBase: ProductTelemetryBase = {
-    endpoint: 'https://test.telemetry.example.com',
-    siteLuid: 'test-site-luid',
-    podName: 'https://test-server.example.com',
-    enabled: true,
-  };
+  const mockExtra = getMockRequestHandlerExtra();
 
   const mockParams = {
     server: new Server(),
@@ -32,7 +38,6 @@ describe('Tool', () => {
     paramsSchema: {
       param1: z.string(),
     },
-    argsValidator: vi.fn(),
     annotations: {
       title: 'Get Datasource Metadata',
       readOnlyHint: true,
@@ -51,7 +56,7 @@ describe('Tool', () => {
   });
 
   it('should log invocation with provided args', () => {
-    const spy = vi.spyOn(log, 'debug');
+    const spy = vi.spyOn(notifier, 'debug');
 
     const tool = new Tool(mockParams);
     const testArgs = { param1: 'test' };
@@ -79,9 +84,7 @@ describe('Tool', () => {
 
     const spy = vi.spyOn(tool, 'logInvocation');
     const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
+      extra: mockExtra,
       args: { param1: 'test' },
       callback,
       constrainSuccessResult: (result) => {
@@ -90,7 +93,6 @@ describe('Tool', () => {
           result,
         };
       },
-      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
@@ -98,7 +100,7 @@ describe('Tool', () => {
     expect(JSON.parse(result.content[0].text)).toEqual(successResult);
 
     expect(spy).toHaveBeenCalledExactlyOnceWith({
-      requestId: '2',
+      requestId: 2,
       args: {
         param1: 'test',
       },
@@ -113,9 +115,7 @@ describe('Tool', () => {
     });
 
     const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
+      extra: mockExtra,
       args: { param1: 'test' },
       callback,
       constrainSuccessResult: (result) => {
@@ -124,67 +124,6 @@ describe('Tool', () => {
           result,
         };
       },
-      productTelemetryBase: mockProductTelemetryBase,
-    });
-
-    expect(result.isError).toBe(true);
-    invariant(result.content[0].type === 'text');
-    expect(result.content[0].text).toBe('requestId: 2, error: Test error');
-  });
-
-  it('should call argsValidator with provided args', async () => {
-    const tool = new Tool(mockParams);
-    const args = { param1: 'test' };
-
-    await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
-      args,
-      callback: vi.fn(),
-      constrainSuccessResult: (result) => {
-        return {
-          type: 'success',
-          result,
-        };
-      },
-      productTelemetryBase: mockProductTelemetryBase,
-    });
-
-    expect(mockParams.argsValidator).toHaveBeenCalledWith(args);
-  });
-
-  it('should return error result when argsValidator throws', async () => {
-    const tool = new Tool({
-      server: new Server(),
-      name: 'get-datasource-metadata',
-      description: 'test',
-      paramsSchema: z.object({ param1: z.string() }).shape,
-      annotations: { title: 'test', readOnlyHint: true, openWorldHint: false },
-      argsValidator: (_) => {
-        throw new Error('Test error');
-      },
-      callback: ({ param1 }) => {
-        return {
-          isError: false,
-          content: [{ type: 'text', text: param1 }],
-        };
-      },
-    });
-
-    const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
-      args: { param1: 'test' },
-      callback: () => Promise.resolve(Ok('test')),
-      constrainSuccessResult: (result) => {
-        return {
-          type: 'success',
-          result,
-        };
-      },
-      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(true);
@@ -197,9 +136,7 @@ describe('Tool', () => {
     const successResult = { data: 'success' };
 
     const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
+      extra: mockExtra,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (result) => {
@@ -211,7 +148,6 @@ describe('Tool', () => {
           },
         };
       },
-      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
@@ -227,9 +163,7 @@ describe('Tool', () => {
     const successResult = { data: 'success' };
 
     const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
+      extra: mockExtra,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (_result) => {
@@ -238,7 +172,6 @@ describe('Tool', () => {
           message: 'No data found',
         };
       },
-      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(false);
@@ -251,9 +184,7 @@ describe('Tool', () => {
     const successResult = { data: 'success' };
 
     const result = await tool.logAndExecute({
-      requestId: '2',
-      sessionId: '',
-      authInfo: undefined,
+      extra: mockExtra,
       args: { param1: 'test' },
       callback: () => Promise.resolve(Ok(successResult)),
       constrainSuccessResult: (_result) => {
@@ -262,7 +193,6 @@ describe('Tool', () => {
           message: 'An error occurred',
         };
       },
-      productTelemetryBase: mockProductTelemetryBase,
     });
 
     expect(result.isError).toBe(true);
@@ -279,52 +209,24 @@ describe('Tool', () => {
       const tool = new Tool(mockParams);
 
       await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
+        extra: mockExtra,
         args: { param1: 'test-value' },
         callback: () => Promise.resolve(Ok({ data: 'success' })),
         constrainSuccessResult: (result) => ({ type: 'success', result }),
-        productTelemetryBase: mockProductTelemetryBase,
       });
 
       expect(mockTelemetrySend).toHaveBeenCalledWith(
         'tool_call',
         expect.objectContaining({
           tool_name: 'get-datasource-metadata',
-          request_id: '123',
-          session_id: 'session-abc',
+          request_id: '2',
+          session_id: '',
           site_luid: 'test-site-luid',
-          podname: 'https://test-server.example.com',
+          user_luid: 'test-user-luid',
+          podname: 'https://my-tableau-server.com',
+          is_hyperforce: false,
           success: true,
           error_code: '',
-        }),
-      );
-    });
-
-    it('should send telemetry with success=false and error_code=400 on validation error', async () => {
-      const tool = new Tool({
-        ...mockParams,
-        argsValidator: () => {
-          throw new Error('Validation failed');
-        },
-      });
-
-      await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
-        args: { param1: 'test-value' },
-        callback: () => Promise.resolve(Ok({ data: 'success' })),
-        constrainSuccessResult: (result) => ({ type: 'success', result }),
-        productTelemetryBase: mockProductTelemetryBase,
-      });
-
-      expect(mockTelemetrySend).toHaveBeenCalledWith(
-        'tool_call',
-        expect.objectContaining({
-          success: false,
-          error_code: '400',
         }),
       );
     });
@@ -333,22 +235,20 @@ describe('Tool', () => {
       const tool = new Tool(mockParams);
 
       await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
+        extra: mockExtra,
         args: { param1: 'test-value' },
         callback: () => {
           throw new Error('Callback failed');
         },
         constrainSuccessResult: (result) => ({ type: 'success', result }),
-        productTelemetryBase: mockProductTelemetryBase,
       });
 
       expect(mockTelemetrySend).toHaveBeenCalledWith(
         'tool_call',
         expect.objectContaining({
+          is_hyperforce: false,
           success: false,
-          error_code: '', // No HTTP status for generic errors
+          error_code: '500',
         }),
       );
     });
@@ -359,20 +259,18 @@ describe('Tool', () => {
       axiosError.response = { status: 401 } as AxiosError['response'];
 
       await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
+        extra: mockExtra,
         args: { param1: 'test-value' },
         callback: () => {
           throw axiosError;
         },
         constrainSuccessResult: (result) => ({ type: 'success', result }),
-        productTelemetryBase: mockProductTelemetryBase,
       });
 
       expect(mockTelemetrySend).toHaveBeenCalledWith(
         'tool_call',
         expect.objectContaining({
+          is_hyperforce: false,
           success: false,
           error_code: '401',
         }),
@@ -383,18 +281,16 @@ describe('Tool', () => {
       const tool = new Tool(mockParams);
 
       await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
+        extra: mockExtra,
         args: { param1: 'test-value' },
         callback: () => Promise.resolve(Ok({ data: 'success' })),
         constrainSuccessResult: () => ({ type: 'error', message: 'Constrained error' }),
-        productTelemetryBase: mockProductTelemetryBase,
       });
 
       expect(mockTelemetrySend).toHaveBeenCalledWith(
         'tool_call',
         expect.objectContaining({
+          is_hyperforce: false,
           success: false,
           error_code: '',
         }),
@@ -405,22 +301,189 @@ describe('Tool', () => {
       const tool = new Tool(mockParams);
 
       await tool.logAndExecute({
-        requestId: '123',
-        sessionId: 'session-abc',
-        authInfo: undefined,
+        extra: mockExtra,
         args: { param1: 'test-value' },
         callback: () => Promise.resolve(Ok({ data: 'success' })),
         constrainSuccessResult: () => ({ type: 'empty', message: 'No data' }),
-        productTelemetryBase: mockProductTelemetryBase,
       });
 
       expect(mockTelemetrySend).toHaveBeenCalledWith(
         'tool_call',
         expect.objectContaining({
+          is_hyperforce: false,
           success: true,
           error_code: '',
         }),
       );
+    });
+  });
+
+  describe('recordMetric telemetry', () => {
+    beforeEach(() => {
+      mockRecordMetric.mockClear();
+    });
+
+    it('should record no error on success', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(mockRecordMetric).toHaveBeenCalledWith('mcp.tool.calls', 1, {
+        tool_name: 'get-datasource-metadata',
+        request_id: '2',
+        error_code: '',
+      });
+    });
+
+    it('should record tableau_api category when callback throws AxiosError', async () => {
+      const tool = new Tool(mockParams);
+      const axiosError = new AxiosError('Forbidden');
+      axiosError.response = { status: 403 } as AxiosError['response'];
+
+      await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test-value' },
+        callback: () => {
+          throw axiosError;
+        },
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(mockRecordMetric).toHaveBeenCalledWith('mcp.tool.calls', 1, {
+        tool_name: 'get-datasource-metadata',
+        request_id: '2',
+        error_code: '403',
+      });
+    });
+
+    it('should record error_code of 500 when callback throws a plain Error with no HTTP status', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test-value' },
+        callback: () => {
+          throw new Error('Something unexpected happened');
+        },
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(mockRecordMetric).toHaveBeenCalledWith('mcp.tool.calls', 1, {
+        tool_name: 'get-datasource-metadata',
+        request_id: '2',
+        error_code: '500',
+      });
+    });
+
+    it('should record business_logic category when callback returns typed Err object', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(new DatasourceNotAllowedError('Not allowed').toErr()),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(mockRecordMetric).toHaveBeenCalledWith('mcp.tool.calls', 1, {
+        tool_name: 'get-datasource-metadata',
+        request_id: '2',
+        error_code: '403',
+      });
+    });
+
+    it('should record no error on empty constrained result', async () => {
+      const tool = new Tool(mockParams);
+
+      await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test-value' },
+        callback: () => Promise.resolve(Ok({ data: 'success' })),
+        constrainSuccessResult: () => ({ type: 'empty', message: 'No data' }),
+      });
+
+      expect(mockRecordMetric).toHaveBeenCalledWith('mcp.tool.calls', 1, {
+        tool_name: 'get-datasource-metadata',
+        request_id: '2',
+        error_code: '',
+      });
+    });
+  });
+
+  describe('ZodiosError handling', () => {
+    it('should return isError: false with data and validation warning for ZodiosError with valid ZodError cause', async () => {
+      const tool = new Tool(mockParams);
+      const rawApiData = { fields: [], parameters: [{ unexpected: 'data' }] };
+      const zodError = new ZodError([
+        {
+          code: 'invalid_type',
+          expected: 'string',
+          received: 'object',
+          path: ['parameters', 0, 'members', 0],
+          message: 'Expected string, received object',
+        },
+      ]);
+
+      const zodiosError = new ZodiosError(
+        'Zodios: Invalid Response',
+        undefined,
+        rawApiData,
+        zodError,
+      );
+
+      const result = await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test' },
+        callback: () => Promise.resolve(new ZodiosValidationError(zodiosError).toErr()),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(result.isError).toBe(false);
+      invariant(result.content[0].type === 'text');
+      const parsed = JSON.parse(result.content[0].text);
+      expect(parsed.data).toEqual(rawApiData.toString());
+      expect(parsed.warning).toContain('Expected string, received object');
+    });
+
+    it('should return isError: false with validation warning for discriminatedUnion schema errors', async () => {
+      const tool = new Tool(mockParams);
+      const rawApiData = {
+        parameters: [{ parameterType: 'LIST', members: [{ value: '5', alias: 'Top 5' }] }],
+      };
+
+      const schema = z.discriminatedUnion('parameterType', [
+        z.object({ parameterType: z.literal('LIST'), members: z.array(z.string()) }).strict(),
+        z.object({ parameterType: z.literal('RANGE'), min: z.number(), max: z.number() }).strict(),
+      ]);
+
+      const parseResult = schema.safeParse(rawApiData.parameters[0]);
+      expect(parseResult.success).toBe(false);
+      if (parseResult.success) return;
+
+      const zodiosError = new ZodiosError(
+        'Zodios: Invalid Response',
+        undefined,
+        rawApiData,
+        parseResult.error,
+      );
+
+      const result = await tool.logAndExecute({
+        extra: mockExtra,
+        args: { param1: 'test' },
+        callback: () => Promise.resolve(new ZodiosValidationError(zodiosError).toErr()),
+        constrainSuccessResult: (result) => ({ type: 'success', result }),
+      });
+
+      expect(result.isError).toBe(false);
+      invariant(result.content[0].type === 'text');
+      const parsed = JSON.parse(result.content[0].text);
+      expect(parsed.data).toEqual(rawApiData.toString());
+      expect(parsed.warning).toContain('Validation error');
     });
   });
 });
