@@ -1,0 +1,1553 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sanitizeJsonSchemaForOpenApi30 > keeps rendered tool input schemas compatible and stable 1`] = `
+{
+  "generate-pulse-insight-brief": {
+    "additionalProperties": false,
+    "properties": {
+      "briefRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": [
+              "LANGUAGE_UNSPECIFIED",
+              "LANGUAGE_DE_DE",
+              "LANGUAGE_EN_US",
+              "LANGUAGE_EN_GB",
+              "LANGUAGE_ES_ES",
+              "LANGUAGE_FR_FR",
+              "LANGUAGE_FR_CA",
+              "LANGUAGE_GA_IE",
+              "LANGUAGE_IT_IT",
+              "LANGUAGE_JA_JP",
+              "LANGUAGE_KO_KR",
+              "LANGUAGE_NL_NL",
+              "LANGUAGE_PT_BR",
+              "LANGUAGE_SV_SE",
+              "LANGUAGE_TH_TH",
+              "LANGUAGE_ZH_CN",
+              "LANGUAGE_ZH_TW",
+            ],
+            "type": "string",
+          },
+          "locale": {
+            "enum": [
+              "LOCALE_UNSPECIFIED",
+              "LOCALE_AR_AE",
+              "LOCALE_AR_BH",
+              "LOCALE_AR_DZ",
+              "LOCALE_AR_EG",
+              "LOCALE_AR_IQ",
+              "LOCALE_AR_JO",
+              "LOCALE_AR_KW",
+              "LOCALE_AR_LB",
+              "LOCALE_AR_LY",
+              "LOCALE_AR_MA",
+              "LOCALE_AR_OM",
+              "LOCALE_AR_QA",
+              "LOCALE_AR_SA",
+              "LOCALE_AR_SD",
+              "LOCALE_AR_SY",
+              "LOCALE_AR_TN",
+              "LOCALE_AR_YE",
+              "LOCALE_BE_BY",
+              "LOCALE_BG_BG",
+              "LOCALE_CA_ES",
+              "LOCALE_CS_CZ",
+              "LOCALE_DA_DK",
+              "LOCALE_DE_AT",
+              "LOCALE_DE_CH",
+              "LOCALE_DE_DE",
+              "LOCALE_DE_LU",
+              "LOCALE_EL_CY",
+              "LOCALE_EL_GR",
+              "LOCALE_EN_AU",
+              "LOCALE_EN_CA",
+              "LOCALE_EN_GB",
+              "LOCALE_EN_IE",
+              "LOCALE_EN_IN",
+              "LOCALE_EN_MT",
+              "LOCALE_EN_NZ",
+              "LOCALE_EN_PH",
+              "LOCALE_EN_SG",
+              "LOCALE_EN_US",
+              "LOCALE_EN_ZA",
+              "LOCALE_ES_AR",
+              "LOCALE_ES_BO",
+              "LOCALE_ES_CL",
+              "LOCALE_ES_CO",
+              "LOCALE_ES_CR",
+              "LOCALE_ES_DO",
+              "LOCALE_ES_EC",
+              "LOCALE_ES_ES",
+              "LOCALE_ES_GT",
+              "LOCALE_ES_HN",
+              "LOCALE_ES_MX",
+              "LOCALE_ES_NI",
+              "LOCALE_ES_PA",
+              "LOCALE_ES_PE",
+              "LOCALE_ES_PR",
+              "LOCALE_ES_PY",
+              "LOCALE_ES_SV",
+              "LOCALE_ES_US",
+              "LOCALE_ES_UY",
+              "LOCALE_ES_VE",
+              "LOCALE_ET_EE",
+              "LOCALE_FI_FI",
+              "LOCALE_FR_BE",
+              "LOCALE_FR_CA",
+              "LOCALE_FR_CH",
+              "LOCALE_FR_FR",
+              "LOCALE_FR_LU",
+              "LOCALE_GA_IE",
+              "LOCALE_HE_IL",
+              "LOCALE_HI_IN",
+              "LOCALE_HR_HR",
+              "LOCALE_HU_HU",
+              "LOCALE_ID_ID",
+              "LOCALE_IN_ID",
+              "LOCALE_IS_IS",
+              "LOCALE_IT_CH",
+              "LOCALE_IT_IT",
+              "LOCALE_IW_IL",
+              "LOCALE_JA_JP",
+              "LOCALE_KO_KR",
+              "LOCALE_LT_LT",
+              "LOCALE_LV_LV",
+              "LOCALE_MK_MK",
+              "LOCALE_MS_MY",
+              "LOCALE_MT_MT",
+              "LOCALE_NL_BE",
+              "LOCALE_NL_NL",
+              "LOCALE_NB_NO",
+              "LOCALE_NO_NO",
+              "LOCALE_PL_PL",
+              "LOCALE_PT_BR",
+              "LOCALE_PT_PT",
+              "LOCALE_RO_RO",
+              "LOCALE_RU_RU",
+              "LOCALE_SK_SK",
+              "LOCALE_SL_SI",
+              "LOCALE_SQ_AL",
+              "LOCALE_SR_BA",
+              "LOCALE_SR_ME",
+              "LOCALE_SR_RS",
+              "LOCALE_SV_SE",
+              "LOCALE_TH_TH",
+              "LOCALE_TR_TR",
+              "LOCALE_UK_UA",
+              "LOCALE_VI_VN",
+              "LOCALE_ZH_CN",
+              "LOCALE_ZH_HK",
+              "LOCALE_ZH_SG",
+              "LOCALE_ZH_TW",
+            ],
+            "type": "string",
+          },
+          "messages": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "action_type": {
+                  "enum": [
+                    "ACTION_TYPE_UNDEFINED",
+                    "ACTION_TYPE_ANSWER",
+                    "ACTION_TYPE_SUMMARIZE",
+                    "ACTION_TYPE_ADVISE",
+                  ],
+                  "type": "string",
+                },
+                "content": {
+                  "type": "string",
+                },
+                "metric_group_context": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "metadata": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "definition_id": {
+                            "type": "string",
+                          },
+                          "metric_id": {
+                            "type": "string",
+                          },
+                          "name": {
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "name",
+                          "metric_id",
+                          "definition_id",
+                        ],
+                        "type": "object",
+                      },
+                      "metric": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "candidates": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "extension_options": {
+                                  "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/extension_options",
+                                },
+                                "id": {
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "type": "string",
+                                },
+                                "representation_options": {
+                                  "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/representation_options",
+                                },
+                                "specification": {
+                                  "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/definition",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "specification",
+                                "extension_options",
+                                "representation_options",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "definition": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "basic_specification": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "filters": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "categorical_values": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "bool_value": {
+                                                "type": "boolean",
+                                              },
+                                              "null_value": {
+                                                "type": "string",
+                                              },
+                                              "string_value": {
+                                                "type": "string",
+                                              },
+                                            },
+                                            "type": "object",
+                                          },
+                                          "type": "array",
+                                        },
+                                        "field": {
+                                          "type": "string",
+                                        },
+                                        "operator": {
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "field",
+                                        "operator",
+                                        "categorical_values",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    "type": "array",
+                                  },
+                                  "measure": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "aggregation": {
+                                        "type": "string",
+                                      },
+                                      "field": {
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "field",
+                                      "aggregation",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "time_dimension": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "field",
+                                    ],
+                                    "type": "object",
+                                  },
+                                },
+                                "required": [
+                                  "measure",
+                                  "time_dimension",
+                                  "filters",
+                                ],
+                                "type": "object",
+                              },
+                              "datasource": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                ],
+                                "type": "object",
+                              },
+                              "is_running_total": {
+                                "type": "boolean",
+                              },
+                              "viz_state_specification": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "viz_state_string": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "viz_state_string",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "datasource",
+                              "is_running_total",
+                            ],
+                            "type": "object",
+                          },
+                          "extension_options": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "allowed_dimensions": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "allowed_granularities": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "offset_from_today": {
+                                "type": "number",
+                              },
+                            },
+                            "required": [
+                              "allowed_dimensions",
+                              "allowed_granularities",
+                              "offset_from_today",
+                            ],
+                            "type": "object",
+                          },
+                          "goals": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "datasource_goals": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "basic_specification": {
+                                      "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/definition/properties/basic_specification",
+                                    },
+                                    "benchmark_sentiment_type": {
+                                      "type": "string",
+                                    },
+                                    "minimum_granularity": {
+                                      "type": "string",
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                    },
+                                    "threshold_basic_specification": {
+                                      "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/definition/properties/basic_specification",
+                                    },
+                                    "threshold_viz_state_specification": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "viz_state_string": {
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "viz_state_string",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    "viz_state_specification": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "viz_state_string": {
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "viz_state_string",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  },
+                                  "required": [
+                                    "minimum_granularity",
+                                    "benchmark_sentiment_type",
+                                    "name",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "metric_goals": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "target": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                },
+                                "type": "object",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "insights_options": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "settings": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "disabled": {
+                                      "type": "boolean",
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "type",
+                                    "disabled",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "settings",
+                            ],
+                            "type": "object",
+                          },
+                          "metric_specification": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "comparison": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "comparison": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "comparison",
+                                ],
+                                "type": "object",
+                              },
+                              "filters": {
+                                "items": {
+                                  "$ref": "#/properties/briefRequest/properties/messages/items/properties/metric_group_context/items/properties/metric/properties/definition/properties/basic_specification/properties/filters/items",
+                                },
+                                "type": "array",
+                              },
+                              "measurement_period": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granularity": {
+                                    "type": "string",
+                                  },
+                                  "range": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "granularity",
+                                  "range",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "filters",
+                              "measurement_period",
+                              "comparison",
+                            ],
+                            "type": "object",
+                          },
+                          "representation_options": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "currency_code": {
+                                "type": "string",
+                              },
+                              "number_units": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "plural_noun": {
+                                    "type": "string",
+                                  },
+                                  "singular_noun": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "singular_noun",
+                                  "plural_noun",
+                                ],
+                                "type": "object",
+                              },
+                              "row_level_entity_names": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "entity_name_plural": {
+                                    "type": "string",
+                                  },
+                                  "entity_name_singular": {
+                                    "type": "string",
+                                  },
+                                },
+                                "type": "object",
+                              },
+                              "row_level_id_field": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "identifier_col": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "identifier_col",
+                                ],
+                                "type": "object",
+                              },
+                              "row_level_name_field": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "name_col": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "name_col",
+                                ],
+                                "type": "object",
+                              },
+                              "sentiment_type": {
+                                "type": "string",
+                              },
+                              "type": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "type",
+                              "number_units",
+                              "sentiment_type",
+                              "row_level_id_field",
+                              "row_level_entity_names",
+                              "row_level_name_field",
+                              "currency_code",
+                            ],
+                            "type": "object",
+                          },
+                        },
+                        "required": [
+                          "definition",
+                          "metric_specification",
+                          "extension_options",
+                          "representation_options",
+                          "insights_options",
+                          "candidates",
+                        ],
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "metadata",
+                      "metric",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+                "metric_group_context_resolved": {
+                  "type": "boolean",
+                },
+                "role": {
+                  "enum": [
+                    "ROLE_UNDEFINED",
+                    "ROLE_USER",
+                    "ROLE_ASSISTANT",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "action_type",
+                "content",
+                "metric_group_context",
+                "metric_group_context_resolved",
+                "role",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "now": {
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2})?)?$",
+            "type": "string",
+          },
+          "time_zone": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "language",
+          "locale",
+          "messages",
+        ],
+        "type": "object",
+      },
+    },
+    "required": [
+      "briefRequest",
+    ],
+    "type": "object",
+  },
+  "generate-pulse-metric-value-insight-bundle": {
+    "additionalProperties": false,
+    "properties": {
+      "bundleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_request": {
+            "additionalProperties": false,
+            "properties": {
+              "input": {
+                "additionalProperties": false,
+                "properties": {
+                  "metadata": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "definition_id": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "metric_id": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                      "name": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "name",
+                      "metric_id",
+                      "definition_id",
+                    ],
+                    "type": "object",
+                  },
+                  "metric": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "definition": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "basic_specification": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "filters": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "categorical_values": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "bool_value": {
+                                            "type": "boolean",
+                                          },
+                                          "null_value": {
+                                            "type": "string",
+                                          },
+                                          "string_value": {
+                                            "type": "string",
+                                          },
+                                        },
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "field": {
+                                      "type": "string",
+                                    },
+                                    "operator": {
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "field",
+                                    "operator",
+                                    "categorical_values",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "measure": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "aggregation": {
+                                    "type": "string",
+                                  },
+                                  "field": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "field",
+                                  "aggregation",
+                                ],
+                                "type": "object",
+                              },
+                              "time_dimension": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "field",
+                                ],
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "measure",
+                              "time_dimension",
+                              "filters",
+                            ],
+                            "type": "object",
+                          },
+                          "datasource": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "id",
+                            ],
+                            "type": "object",
+                          },
+                          "is_running_total": {
+                            "type": "boolean",
+                          },
+                        },
+                        "required": [
+                          "datasource",
+                          "basic_specification",
+                          "is_running_total",
+                        ],
+                        "type": "object",
+                      },
+                      "extension_options": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowed_dimensions": {
+                            "items": {
+                              "type": "string",
+                            },
+                            "type": "array",
+                          },
+                          "allowed_granularities": {
+                            "items": {
+                              "type": "string",
+                            },
+                            "type": "array",
+                          },
+                          "offset_from_today": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "allowed_dimensions",
+                          "allowed_granularities",
+                          "offset_from_today",
+                        ],
+                        "type": "object",
+                      },
+                      "goals": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "target": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "value": {
+                                "type": "number",
+                              },
+                            },
+                            "required": [
+                              "value",
+                            ],
+                            "type": "object",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "insights_options": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "settings": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "disabled": {
+                                  "type": "boolean",
+                                },
+                                "type": {
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "type",
+                                "disabled",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                        },
+                        "required": [
+                          "settings",
+                        ],
+                        "type": "object",
+                      },
+                      "metric_specification": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "comparison": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "comparison": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "comparison",
+                            ],
+                            "type": "object",
+                          },
+                          "filters": {
+                            "items": {
+                              "$ref": "#/properties/bundleRequest/properties/bundle_request/properties/input/properties/metric/properties/definition/properties/basic_specification/properties/filters/items",
+                            },
+                            "type": "array",
+                          },
+                          "measurement_period": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "granularity": {
+                                "type": "string",
+                              },
+                              "range": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "granularity",
+                              "range",
+                            ],
+                            "type": "object",
+                          },
+                        },
+                        "required": [
+                          "filters",
+                          "measurement_period",
+                          "comparison",
+                        ],
+                        "type": "object",
+                      },
+                      "representation_options": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "currency_code": {
+                            "type": "string",
+                          },
+                          "number_units": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "plural_noun": {
+                                "type": "string",
+                              },
+                              "singular_noun": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "singular_noun",
+                              "plural_noun",
+                            ],
+                            "type": "object",
+                          },
+                          "row_level_entity_names": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "entity_name_plural": {
+                                "type": "string",
+                              },
+                              "entity_name_singular": {
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "row_level_id_field": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "identifier_col": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "identifier_col",
+                            ],
+                            "type": "object",
+                          },
+                          "row_level_name_field": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name_col": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "name_col",
+                            ],
+                            "type": "object",
+                          },
+                          "sentiment_type": {
+                            "type": "string",
+                          },
+                          "type": {
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "number_units",
+                          "sentiment_type",
+                          "row_level_id_field",
+                          "row_level_entity_names",
+                          "row_level_name_field",
+                          "currency_code",
+                        ],
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "definition",
+                      "metric_specification",
+                      "extension_options",
+                      "representation_options",
+                      "insights_options",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "metadata",
+                  "metric",
+                ],
+                "type": "object",
+              },
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "language": {
+                    "enum": [
+                      "LANGUAGE_UNSPECIFIED",
+                      "LANGUAGE_DE_DE",
+                      "LANGUAGE_EN_US",
+                      "LANGUAGE_EN_GB",
+                      "LANGUAGE_ES_ES",
+                      "LANGUAGE_FR_FR",
+                      "LANGUAGE_FR_CA",
+                      "LANGUAGE_GA_IE",
+                      "LANGUAGE_IT_IT",
+                      "LANGUAGE_JA_JP",
+                      "LANGUAGE_KO_KR",
+                      "LANGUAGE_NL_NL",
+                      "LANGUAGE_PT_BR",
+                      "LANGUAGE_SV_SE",
+                      "LANGUAGE_TH_TH",
+                      "LANGUAGE_ZH_CN",
+                      "LANGUAGE_ZH_TW",
+                    ],
+                    "type": "string",
+                  },
+                  "locale": {
+                    "enum": [
+                      "LOCALE_UNSPECIFIED",
+                      "LOCALE_AR_AE",
+                      "LOCALE_AR_BH",
+                      "LOCALE_AR_DZ",
+                      "LOCALE_AR_EG",
+                      "LOCALE_AR_IQ",
+                      "LOCALE_AR_JO",
+                      "LOCALE_AR_KW",
+                      "LOCALE_AR_LB",
+                      "LOCALE_AR_LY",
+                      "LOCALE_AR_MA",
+                      "LOCALE_AR_OM",
+                      "LOCALE_AR_QA",
+                      "LOCALE_AR_SA",
+                      "LOCALE_AR_SD",
+                      "LOCALE_AR_SY",
+                      "LOCALE_AR_TN",
+                      "LOCALE_AR_YE",
+                      "LOCALE_BE_BY",
+                      "LOCALE_BG_BG",
+                      "LOCALE_CA_ES",
+                      "LOCALE_CS_CZ",
+                      "LOCALE_DA_DK",
+                      "LOCALE_DE_AT",
+                      "LOCALE_DE_CH",
+                      "LOCALE_DE_DE",
+                      "LOCALE_DE_LU",
+                      "LOCALE_EL_CY",
+                      "LOCALE_EL_GR",
+                      "LOCALE_EN_AU",
+                      "LOCALE_EN_CA",
+                      "LOCALE_EN_GB",
+                      "LOCALE_EN_IE",
+                      "LOCALE_EN_IN",
+                      "LOCALE_EN_MT",
+                      "LOCALE_EN_NZ",
+                      "LOCALE_EN_PH",
+                      "LOCALE_EN_SG",
+                      "LOCALE_EN_US",
+                      "LOCALE_EN_ZA",
+                      "LOCALE_ES_AR",
+                      "LOCALE_ES_BO",
+                      "LOCALE_ES_CL",
+                      "LOCALE_ES_CO",
+                      "LOCALE_ES_CR",
+                      "LOCALE_ES_DO",
+                      "LOCALE_ES_EC",
+                      "LOCALE_ES_ES",
+                      "LOCALE_ES_GT",
+                      "LOCALE_ES_HN",
+                      "LOCALE_ES_MX",
+                      "LOCALE_ES_NI",
+                      "LOCALE_ES_PA",
+                      "LOCALE_ES_PE",
+                      "LOCALE_ES_PR",
+                      "LOCALE_ES_PY",
+                      "LOCALE_ES_SV",
+                      "LOCALE_ES_US",
+                      "LOCALE_ES_UY",
+                      "LOCALE_ES_VE",
+                      "LOCALE_ET_EE",
+                      "LOCALE_FI_FI",
+                      "LOCALE_FR_BE",
+                      "LOCALE_FR_CA",
+                      "LOCALE_FR_CH",
+                      "LOCALE_FR_FR",
+                      "LOCALE_FR_LU",
+                      "LOCALE_GA_IE",
+                      "LOCALE_HE_IL",
+                      "LOCALE_HI_IN",
+                      "LOCALE_HR_HR",
+                      "LOCALE_HU_HU",
+                      "LOCALE_ID_ID",
+                      "LOCALE_IN_ID",
+                      "LOCALE_IS_IS",
+                      "LOCALE_IT_CH",
+                      "LOCALE_IT_IT",
+                      "LOCALE_IW_IL",
+                      "LOCALE_JA_JP",
+                      "LOCALE_KO_KR",
+                      "LOCALE_LT_LT",
+                      "LOCALE_LV_LV",
+                      "LOCALE_MK_MK",
+                      "LOCALE_MS_MY",
+                      "LOCALE_MT_MT",
+                      "LOCALE_NL_BE",
+                      "LOCALE_NL_NL",
+                      "LOCALE_NB_NO",
+                      "LOCALE_NO_NO",
+                      "LOCALE_PL_PL",
+                      "LOCALE_PT_BR",
+                      "LOCALE_PT_PT",
+                      "LOCALE_RO_RO",
+                      "LOCALE_RU_RU",
+                      "LOCALE_SK_SK",
+                      "LOCALE_SL_SI",
+                      "LOCALE_SQ_AL",
+                      "LOCALE_SR_BA",
+                      "LOCALE_SR_ME",
+                      "LOCALE_SR_RS",
+                      "LOCALE_SV_SE",
+                      "LOCALE_TH_TH",
+                      "LOCALE_TR_TR",
+                      "LOCALE_UK_UA",
+                      "LOCALE_VI_VN",
+                      "LOCALE_ZH_CN",
+                      "LOCALE_ZH_HK",
+                      "LOCALE_ZH_SG",
+                      "LOCALE_ZH_TW",
+                    ],
+                    "type": "string",
+                  },
+                  "output_format": {
+                    "enum": [
+                      "OUTPUT_FORMAT_UNSPECIFIED",
+                      "OUTPUT_FORMAT_HTML",
+                      "OUTPUT_FORMAT_TEXT",
+                    ],
+                    "type": "string",
+                  },
+                  "time_zone": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "output_format",
+                  "time_zone",
+                  "language",
+                  "locale",
+                ],
+                "type": "object",
+              },
+              "version": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "version",
+              "options",
+              "input",
+            ],
+            "type": "object",
+          },
+        },
+        "required": [
+          "bundle_request",
+        ],
+        "type": "object",
+      },
+      "bundleType": {
+        "enum": [
+          "ban",
+          "springboard",
+          "basic",
+          "detail",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "bundleRequest",
+    ],
+    "type": "object",
+  },
+  "get-datasource-metadata": {
+    "additionalProperties": false,
+    "properties": {
+      "datasourceLuid": {
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "datasourceLuid",
+    ],
+    "type": "object",
+  },
+  "get-view-data": {
+    "additionalProperties": false,
+    "properties": {
+      "viewId": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "viewId",
+    ],
+    "type": "object",
+  },
+  "get-view-image": {
+    "additionalProperties": false,
+    "properties": {
+      "format": {
+        "description": "The image format to return. Use "PNG" (default) when the image will be analyzed or interpreted. Use "SVG" when the image will be displayed to the user — SVG is scalable and produces smaller file sizes.",
+        "enum": [
+          "PNG",
+          "SVG",
+        ],
+        "type": "string",
+      },
+      "height": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "viewId": {
+        "type": "string",
+      },
+      "width": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+    },
+    "required": [
+      "viewId",
+    ],
+    "type": "object",
+  },
+  "get-workbook": {
+    "additionalProperties": false,
+    "properties": {
+      "workbookId": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "workbookId",
+    ],
+    "type": "object",
+  },
+  "list-all-pulse-metric-definitions": {
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "pageSize": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "view": {
+        "enum": [
+          "DEFINITION_VIEW_BASIC",
+          "DEFINITION_VIEW_FULL",
+          "DEFINITION_VIEW_DEFAULT",
+        ],
+        "type": "string",
+      },
+    },
+    "type": "object",
+  },
+  "list-custom-views": {
+    "additionalProperties": false,
+    "properties": {
+      "filter": {
+        "type": "string",
+      },
+      "limit": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "pageSize": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "workbookId": {
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "workbookId",
+    ],
+    "type": "object",
+  },
+  "list-datasources": {
+    "additionalProperties": false,
+    "properties": {
+      "filter": {
+        "type": "string",
+      },
+      "limit": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "pageSize": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+    },
+    "type": "object",
+  },
+  "list-pulse-metric-definitions-from-definition-ids": {
+    "additionalProperties": false,
+    "properties": {
+      "metricDefinitionIds": {
+        "items": {
+          "maxLength": 36,
+          "minLength": 36,
+          "type": "string",
+        },
+        "minItems": 1,
+        "type": "array",
+      },
+      "view": {
+        "enum": [
+          "DEFINITION_VIEW_BASIC",
+          "DEFINITION_VIEW_FULL",
+          "DEFINITION_VIEW_DEFAULT",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "metricDefinitionIds",
+    ],
+    "type": "object",
+  },
+  "list-pulse-metric-subscriptions": {
+    "type": "object",
+  },
+  "list-pulse-metrics-from-metric-definition-id": {
+    "additionalProperties": false,
+    "properties": {
+      "pulseMetricDefinitionID": {
+        "maxLength": 36,
+        "minLength": 36,
+        "type": "string",
+      },
+    },
+    "required": [
+      "pulseMetricDefinitionID",
+    ],
+    "type": "object",
+  },
+  "list-pulse-metrics-from-metric-ids": {
+    "additionalProperties": false,
+    "properties": {
+      "metricIds": {
+        "items": {
+          "maxLength": 36,
+          "minLength": 36,
+          "type": "string",
+        },
+        "type": "array",
+      },
+    },
+    "required": [
+      "metricIds",
+    ],
+    "type": "object",
+  },
+  "list-views": {
+    "additionalProperties": false,
+    "properties": {
+      "filter": {
+        "type": "string",
+      },
+      "limit": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "pageSize": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+    },
+    "type": "object",
+  },
+  "list-workbooks": {
+    "additionalProperties": false,
+    "properties": {
+      "filter": {
+        "type": "string",
+      },
+      "limit": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+      "pageSize": {
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number",
+      },
+    },
+    "type": "object",
+  },
+  "query-datasource": {
+    "additionalProperties": false,
+    "properties": {
+      "datasourceLuid": {
+        "minLength": 1,
+        "type": "string",
+      },
+      "limit": {
+        "minimum": 1,
+        "type": "integer",
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "additionalProperties": true,
+              "description": "Copilot compatibility: accepts one of 4 schema variants.",
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "filters": {
+            "items": {
+              "additionalProperties": true,
+              "description": "Copilot compatibility: accepts one of 21 schema variants.",
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "parameters": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "parameterCaption": {
+                  "type": "string",
+                },
+                "value": {
+                  "nullable": true,
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                  ],
+                },
+              },
+              "required": [
+                "parameterCaption",
+                "value",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "fields",
+        ],
+        "type": "object",
+      },
+    },
+    "required": [
+      "datasourceLuid",
+      "query",
+    ],
+    "type": "object",
+  },
+  "reset-consent": {
+    "type": "object",
+  },
+  "revoke-access-token": {
+    "type": "object",
+  },
+  "search-content": {
+    "additionalProperties": false,
+    "properties": {
+      "filter": {
+        "additionalProperties": true,
+        "description": "Copilot compatibility: accepts one of 3 schema variants.",
+        "type": "object",
+      },
+      "limit": {
+        "default": 100,
+        "maximum": 2000,
+        "minimum": 1,
+        "type": "integer",
+      },
+      "orderBy": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "enum": [
+                "hitsTotal",
+                "hitsSmallSpanTotal",
+                "hitsMediumSpanTotal",
+                "hitsLargeSpanTotal",
+                "downstreamWorkbookCount",
+              ],
+              "type": "string",
+            },
+            "sortDirection": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "method",
+          ],
+          "type": "object",
+        },
+        "minItems": 1,
+        "type": "array",
+      },
+      "terms": {
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "type": "object",
+  },
+}
+`;

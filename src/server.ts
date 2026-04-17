@@ -1,7 +1,11 @@
 import { McpServer, ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
+import { normalizeObjectSchema } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
+import { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   InitializeRequest,
+  ListToolsRequestSchema,
   ServerNotification,
   ServerRequest,
   SetLevelRequestSchema,
@@ -17,14 +21,32 @@ import { Tool } from './tools/tool.js';
 import { TableauRequestHandlerExtra } from './tools/toolContext.js';
 import { toolNames } from './tools/toolName.js';
 import { toolFactories } from './tools/tools.js';
+import { sanitizeJsonSchemaForOpenApi30 } from './server/sanitizeJsonSchema.js';
 import { getConfigWithOverrides } from './utils/mcpSiteSettings';
 import { Provider } from './utils/provider.js';
 
 export const serverName = 'tableau-mcp';
 export const serverVersion = pkg.version;
 export const userAgent = `${serverName}/${serverVersion}`;
+const LIST_TOOLS_METHOD = 'tools/list';
+const EMPTY_OBJECT_JSON_SCHEMA = {
+  type: 'object',
+  properties: {},
+  additionalProperties: false,
+};
 
 export type ClientInfo = InitializeRequest['params']['clientInfo'];
+
+type RegisteredToolLike = {
+  title?: string;
+  description?: string;
+  inputSchema?: unknown;
+  outputSchema?: unknown;
+  annotations?: unknown;
+  execution?: unknown;
+  _meta?: Record<string, unknown>;
+  enabled: boolean;
+};
 
 export class Server extends McpServer {
   readonly name: string;
@@ -132,6 +154,75 @@ export class Server extends McpServer {
       return {};
     });
   };
+
+  override async connect(transport: Transport): Promise<void> {
+    this.installToolsListRequestHandler();
+    await super.connect(transport);
+  }
+
+  private installToolsListRequestHandler(): void {
+    const registeredTools = this.getRegisteredTools();
+
+    this.server.removeRequestHandler(LIST_TOOLS_METHOD);
+    this.server.setRequestHandler(ListToolsRequestSchema, async (_request, extra) => {
+      const tools = Object.entries(registeredTools)
+        .filter(([, tool]) => tool.enabled)
+        .map(([name, tool]) => {
+          const normalizedInputSchema = normalizeObjectSchema(tool.inputSchema as never);
+          const renderedInputSchema = normalizedInputSchema
+            ? toJsonSchemaCompat(normalizedInputSchema, {
+                strictUnions: true,
+                pipeStrategy: 'input',
+              })
+            : EMPTY_OBJECT_JSON_SCHEMA;
+
+          const toolDefinition: Record<string, unknown> = {
+            name,
+            title: tool.title,
+            description: tool.description,
+            inputSchema: sanitizeJsonSchemaForOpenApi30(renderedInputSchema),
+            annotations: tool.annotations,
+            execution: tool.execution,
+            _meta: tool._meta,
+          };
+
+          if (tool.outputSchema) {
+            const normalizedOutputSchema = normalizeObjectSchema(tool.outputSchema as never);
+            if (normalizedOutputSchema) {
+              const renderedOutputSchema = toJsonSchemaCompat(normalizedOutputSchema, {
+                strictUnions: true,
+                pipeStrategy: 'output',
+              });
+              toolDefinition.outputSchema = sanitizeJsonSchemaForOpenApi30(renderedOutputSchema);
+            }
+          }
+
+          return toolDefinition;
+        });
+
+      const clientInfo = this.clientInfo;
+      const payload = { tools };
+      const approxBytes = Buffer.byteLength(JSON.stringify(payload), 'utf8');
+      const toolNames = tools.map((tool) => String(tool.name));
+
+      console.log(
+        `[tools/list] requestId=${extra.requestId.toString()} sessionId=${extra.sessionId ?? ''} client="${clientInfo?.name ?? 'unknown'}/${clientInfo?.version ?? 'unknown'}" auth=${extra.authInfo ? 'present' : 'absent'}`,
+      );
+      console.log(
+        `[tools/list] returning toolCount=${tools.length} approxBytes=${approxBytes} tools=[${toolNames.join(', ')}]`,
+      );
+      if (process.env.DEBUG_DUMP_TOOLS_LIST === '1') {
+        console.log(`[tools/list:dump] ${JSON.stringify(payload)}`);
+      }
+
+      return payload;
+    });
+  }
+
+  private getRegisteredTools(): Record<string, RegisteredToolLike> {
+    const mcpServer = this as unknown as { _registeredTools?: Record<string, RegisteredToolLike> };
+    return mcpServer._registeredTools ?? {};
+  }
 
   private _getToolsToRegister = async (
     tableauAuthInfo?: TableauAuthInfo,
